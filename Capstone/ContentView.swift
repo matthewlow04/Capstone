@@ -1,4 +1,3 @@
-//
 //  ContentView.swift
 //  Capstone
 //
@@ -8,17 +7,31 @@
 import SwiftUI
 
 struct ContentView: View {
+    @State private var selection: CapstoneTab = .control
+
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+        Group {
+            switch selection {
+            case .control:
+                ControlView()
+            case .missions:
+                MissionView()
+            }
         }
-        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            CapstoneTabBar(selection: $selection)
+                .padding(.horizontal, DesignSystem.Spacing.space4)
+                .padding(.top, DesignSystem.Spacing.space5)
+        }
+        .background {
+            ScreenBackground()
+                .ignoresSafeArea()
+        }
     }
 }
 
 #Preview {
     ContentView()
+        .preferredColorScheme(.dark)
 }

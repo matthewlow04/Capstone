@@ -23,12 +23,24 @@ final class CapstoneUITests: XCTestCase {
     }
 
     @MainActor
-    func testExample() throws {
-        // UI tests must launch the application that they test.
+    func testSwitchesBetweenControlAndMissions() {
         let app = XCUIApplication()
         app.launch()
 
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
+        let control = app.buttons["Control"]
+        let missions = app.buttons["Missions"]
+
+        XCTAssertTrue(control.waitForExistence(timeout: 5))
+        XCTAssertTrue(control.isSelected)
+        XCTAssertFalse(missions.isSelected)
+
+        missions.tap()
+        XCTAssertTrue(missions.isSelected)
+        XCTAssertFalse(control.isSelected)
+
+        control.tap()
+        XCTAssertTrue(control.isSelected)
+        XCTAssertFalse(missions.isSelected)
     }
 
     @MainActor
