@@ -22,10 +22,10 @@ struct ContentView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             CapstoneTabBar(selection: $selection)
                 .padding(.horizontal, DesignSystem.Spacing.space4)
-                .padding(.top, DesignSystem.Spacing.space5)
+                .padding(.top, 10)
         }
         .background {
-            ScreenBackground()
+            ScreenBackground(tealVerticalOffset: selection == .control ? -54 : 46)
                 .ignoresSafeArea()
         }
     }

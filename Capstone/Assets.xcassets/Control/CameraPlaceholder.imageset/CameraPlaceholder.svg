@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="358" height="196" viewBox="0 0 358 196" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Feed placeholder" clip-path="url(#clip0_0_252)">
+<path id="Shoreline" d="M0 0H358V70C250.6 78 125.3 62 0 74V0Z" fill="#121A20"/>
+<path id="Swell" d="M0 112C40 106 80 118 120 112C160 106 200 106 240 112C280 118 318 118 358 112" stroke-width="1.5" stroke="#7CC0C3"/>
+<path id="Swell_2" d="M0 150C40 144 80 156 120 150C160 144 200 144 240 150C280 156 318 156 358 150" stroke-width="1.5" stroke="#7CC0C3"/>
+</g>
+<defs>
+<clipPath id="clip0_0_252">
+<rect width="358" height="196" fill="white"/>
+</clipPath>
+</defs>
+</svg>
