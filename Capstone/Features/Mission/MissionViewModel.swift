@@ -36,11 +36,13 @@ final class MissionViewModel {
         let date: String
         let title: String
         let status: Status
-        let collected: String
+        let collectedKilograms: String
         let duration: String
         let distance: String
+        let details: MissionDetails
 
         var id: String { title }
+        var collected: String { "\(collectedKilograms) kg" }
     }
 
     var period: Period = .month
@@ -49,11 +51,11 @@ final class MissionViewModel {
 
     private let missions = [
         Mission(date: "NOV 22 · 9:14 AM", title: "Harbourfront West sweep", status: .completed,
-                collected: "6.2 kg", duration: "47 min", distance: "3.4 km"),
+                collectedKilograms: "6.2", duration: "47 min", distance: "3.4 km", details: .harbourfront),
         Mission(date: "NOV 20 · 7:55 AM", title: "Marina Basin", status: .returned,
-                collected: "7.9 kg", duration: "38 min", distance: "2.1 km"),
+                collectedKilograms: "7.9", duration: "38 min", distance: "2.1 km", details: .marina),
         Mission(date: "NOV 19 · 2:40 PM", title: "Sunnyside Beach", status: .aborted,
-                collected: "1.1 kg", duration: "12 min", distance: "0.8 km")
+                collectedKilograms: "1.1", duration: "12 min", distance: "0.8 km", details: .sunnyside)
     ]
 
     var recentMissions: [Mission] {

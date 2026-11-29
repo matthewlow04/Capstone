@@ -1,9 +1,7 @@
 import SwiftUI
 
 struct MissionView: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .largeTitle) private var summaryValueHeight: CGFloat = 36
-    @ScaledMetric(relativeTo: .title2) private var statValueHeight: CGFloat = 26
     @State private var viewModel = MissionViewModel()
 
     private let cardShape = RoundedRectangle(cornerRadius: 24)
@@ -12,7 +10,8 @@ struct MissionView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: DesignSystem.Spacing.space3) {
                 header
-                periodPicker
+                MissionSegments(options: MissionViewModel.Period.allCases, selection: $viewModel.period)
+                    .accessibilityLabel("Mission summary period")
                 summaryCard(viewModel.summary)
 
                 Text("Recent")
@@ -27,7 +26,7 @@ struct MissionView: View {
                         missionCard(mission)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityHint("Opens the mission summary")
+                    .accessibilityHint("Opens the mission details")
                     .accessibilityIdentifier("mission-\(mission.id)")
                 }
             }
@@ -40,8 +39,8 @@ struct MissionView: View {
         .ignoresSafeArea(.container, edges: .bottom)
         .scrollIndicators(.hidden)
         .foregroundStyle(DesignSystem.Colors.ink)
-        .sheet(item: $viewModel.selectedMission) { mission in
-            missionSummary(mission)
+        .fullScreenCover(item: $viewModel.selectedMission) { mission in
+            MissionDetailView(mission: mission)
         }
     }
 
@@ -73,36 +72,6 @@ struct MissionView: View {
         .frame(minHeight: 44)
     }
 
-    private var periodPicker: some View {
-        HStack(spacing: DesignSystem.Spacing.space1) {
-            ForEach(MissionViewModel.Period.allCases, id: \.self) { period in
-                let isSelected = period == viewModel.period
-                Button {
-                    viewModel.period = period
-                } label: {
-                    Text(period.rawValue)
-                        .font(.custom("DMSans-Medium", size: 14, relativeTo: .subheadline))
-                        .foregroundStyle(isSelected ? DesignSystem.Colors.ink : DesignSystem.Colors.inkMuted)
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                        .background {
-                            if isSelected {
-                                Capsule()
-                                    .fill(DesignSystem.Colors.glassFillStrong)
-                                    .overlay { Capsule().strokeBorder(DesignSystem.Colors.glassStroke) }
-                            }
-                        }
-                        .contentShape(.capsule)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
-            }
-        }
-        .padding(5)
-        .glassSurface(in: Capsule(), sheen: false, shadow: false)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Mission summary period")
-    }
-
     private func summaryCard(_ summary: MissionViewModel.Summary) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(summary.title)
@@ -125,7 +94,7 @@ struct MissionView: View {
 
             barChart(summary.barHeights)
 
-            stats([(summary.missions, "Missions"), (summary.onWater, "On water"), (summary.covered, "Covered")])
+            MissionStats(items: [(summary.missions, "Missions"), (summary.onWater, "On water"), (summary.covered, "Covered")])
                 .padding(.top, 14)
         }
         .padding(17)
@@ -167,97 +136,17 @@ struct MissionView: View {
                         .typography(.headline)
                         .frame(minHeight: 22)
 
-                    statusChip(mission.status)
+                    MissionStatusChip(status: mission.status)
                         .padding(.top, 10)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            stats([(mission.collected, "Collected"), (mission.duration, "Duration"), (mission.distance, "Distance")])
+            MissionStats(items: [(mission.collected, "Collected"), (mission.duration, "Duration"), (mission.distance, "Distance")])
         }
         .multilineTextAlignment(.leading)
         .padding(17)
         .glassSurface(in: cardShape)
         .contentShape(cardShape)
         .accessibilityElement(children: .combine)
-    }
-
-    private func statusChip(_ status: MissionViewModel.Status) -> some View {
-        let icon: String = switch status {
-        case .completed: "CompletedDot"
-        case .returned: "ReturnedDot"
-        case .aborted: "AbortedDot"
-        }
-
-        return HStack(spacing: DesignSystem.Spacing.space2) {
-            Image("Mission/\(icon)")
-                .frame(width: 8, height: 8)
-                .accessibilityHidden(true)
-            Text(status.rawValue)
-                .typography(.label)
-        }
-        .padding(.horizontal, 13)
-        .padding(.vertical, DesignSystem.Spacing.space1)
-        .frame(minHeight: 28)
-        .glassSurface(in: Capsule(), shadow: false)
-    }
-
-    private func stats(_ items: [(value: String, label: String)]) -> some View {
-        let stacked = dynamicTypeSize.isAccessibilitySize
-        let layout = stacked
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: DesignSystem.Spacing.space2))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
-
-        return layout {
-            ForEach(items.indices, id: \.self) { index in
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(items[index].value)
-                        .font(DesignSystem.Typography.metricSmall.proportionalFont)
-                        .tracking(-0.22)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .frame(height: statValueHeight)
-                    Text(items[index].label)
-                        .typography(.caption)
-                        .foregroundStyle(DesignSystem.Colors.inkMuted)
-                        .frame(minHeight: 16)
-                }
-                .padding(.leading, !stacked && index > 0 ? DesignSystem.Spacing.space3 : 0)
-                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .leading) {
-                    if !stacked && index > 0 {
-                        Rectangle()
-                            .fill(DesignSystem.Colors.divider)
-                            .frame(width: 1)
-                            .accessibilityHidden(true)
-                    }
-                }
-                .accessibilityElement(children: .combine)
-            }
-        }
-        .padding(.top, 13)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(DesignSystem.Colors.divider)
-                .frame(height: 1)
-                .accessibilityHidden(true)
-        }
-    }
-
-    private func missionSummary(_ mission: MissionViewModel.Mission) -> some View {
-        NavigationStack {
-            ScrollView {
-                missionCard(mission)
-                    .padding(DesignSystem.Spacing.space4)
-            }
-            .foregroundStyle(DesignSystem.Colors.ink)
-            .background { ScreenBackground().ignoresSafeArea() }
-            .navigationTitle("Mission summary")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { viewModel.selectedMission = nil }
-                }
-            }
-        }
     }
 }
