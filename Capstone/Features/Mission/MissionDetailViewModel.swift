@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 
 @MainActor
@@ -22,10 +23,17 @@ final class MissionDetailViewModel {
         }
     }
 
+    var batteryDrop: String { format(mission.details.batteryDrop) }
+    var averageSpeed: String { format(mission.details.averageSpeed) }
+
+    private func format(_ value: Double?) -> String {
+        value?.formatted(.number.precision(.fractionLength(0...2))) ?? "—"
+    }
+
     var logCount: String {
         switch logFilter {
         case .allEvents: "\(events.count) events"
-        case .garbageCollected: "\(events.count) pickups · \(mission.details.itemCount) items"
+        case .garbageCollected: "\(mission.collected) collected"
         }
     }
 }

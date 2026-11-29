@@ -2,7 +2,11 @@ import SwiftUI
 
 struct MissionView: View {
     @ScaledMetric(relativeTo: .largeTitle) private var summaryValueHeight: CGFloat = 36
-    @State private var viewModel = MissionViewModel()
+    @State private var viewModel = MissionViewModel(
+        records: .preview,
+        referenceDate: MissionRecords.previewDate,
+        calendar: MissionRecords.previewCalendar
+    )
 
     private let cardShape = RoundedRectangle(cornerRadius: 24)
 
@@ -83,7 +87,7 @@ struct MissionView: View {
                 Text(summary.collected)
                     .font(DesignSystem.Typography.metric.proportionalFont)
                     .tracking(-0.68)
-                Text("kg")
+                Text(summary.collected == "1" ? "item" : "items")
                     .font(.custom("DMSans-Medium", size: 15, relativeTo: .body))
                     .foregroundStyle(DesignSystem.Colors.inkMuted)
             }
@@ -122,7 +126,7 @@ struct MissionView: View {
     private func missionCard(_ mission: MissionViewModel.Mission) -> some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.space3) {
             HStack(alignment: .top, spacing: DesignSystem.Spacing.space4) {
-                Image(mission.status == .aborted ? "Mission/AbortedMap" : "Mission/Map")
+                MissionRouteThumbnail(route: mission.details.route, isAborted: mission.status == .aborted)
                     .clipShape(RoundedRectangle(cornerRadius: 16))
                     .accessibilityHidden(true)
 
@@ -136,7 +140,7 @@ struct MissionView: View {
                         .typography(.headline)
                         .frame(minHeight: 22)
 
-                    MissionStatusChip(status: mission.status)
+                    MissionStatusChip(status: mission.status, label: mission.statusLabel)
                         .padding(.top, 10)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

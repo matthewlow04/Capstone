@@ -60,8 +60,8 @@ final class CapstoneUITests: XCTestCase {
 
         app.buttons["Filter missions"].tap()
         app.buttons["Aborted"].tap()
-        XCTAssertTrue(app.buttons["mission-Harbourfront West sweep"].waitForNonExistence(timeout: 5))
-        app.buttons["mission-Sunnyside Beach"].tap()
+        XCTAssertTrue(app.buttons["mission-1"].waitForNonExistence(timeout: 5))
+        app.buttons["mission-3"].tap()
 
         XCTAssertTrue(app.staticTexts["Sunnyside Beach"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["What was collected"].exists)
@@ -74,31 +74,31 @@ final class CapstoneUITests: XCTestCase {
 
         let scrollView = app.scrollViews.firstMatch
         scrollView.swipeUp()
-        XCTAssertTrue(app.staticTexts["8 events"].exists)
+        XCTAssertTrue(app.staticTexts["9 events"].exists)
         app.buttons["Garbage collected"].tap()
-        XCTAssertTrue(app.staticTexts["3 pickups · 6 items"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["6 items collected"].waitForExistence(timeout: 5))
         app.buttons["All events"].tap()
-        XCTAssertTrue(app.staticTexts["8 events"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["9 events"].waitForExistence(timeout: 5))
 
         scrollView.swipeDown()
         app.buttons["Back to Missions"].tap()
-        XCTAssertTrue(app.buttons["mission-Sunnyside Beach"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["mission-3"].waitForExistence(timeout: 5))
 
         app.buttons["Filter missions"].tap()
         app.buttons["Returned"].tap()
-        app.buttons["mission-Marina Basin"].tap()
+        app.buttons["mission-2"].tap()
         XCTAssertTrue(app.staticTexts["Marina Basin"].waitForExistence(timeout: 5))
         app.scrollViews.firstMatch.swipeUp()
-        XCTAssertTrue(app.staticTexts["10 events"].exists)
+        XCTAssertTrue(app.staticTexts["45 events"].exists)
         app.scrollViews.firstMatch.swipeDown()
         app.buttons["Back to Missions"].tap()
 
         app.buttons["Filter missions"].tap()
         app.buttons["Completed"].tap()
-        app.buttons["mission-Harbourfront West sweep"].tap()
+        app.buttons["mission-1"].tap()
         XCTAssertTrue(app.staticTexts["Harbourfront West sweep"].waitForExistence(timeout: 5))
         app.scrollViews.firstMatch.swipeUp()
-        XCTAssertTrue(app.staticTexts["13 events"].exists)
+        XCTAssertTrue(app.staticTexts["34 events"].exists)
     }
 
     @MainActor

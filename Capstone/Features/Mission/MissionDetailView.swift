@@ -2,7 +2,7 @@ import SwiftUI
 
 struct MissionDetailView: View {
     @Environment(\.dismiss) private var dismiss
-    @ScaledMetric(relativeTo: .largeTitle) private var weightHeight: CGFloat = 36
+    @ScaledMetric(relativeTo: .largeTitle) private var itemCountHeight: CGFloat = 36
     @ScaledMetric(relativeTo: .caption) private var timeWidth: CGFloat = 52
     @State private var viewModel: MissionDetailViewModel
 
@@ -74,7 +74,7 @@ struct MissionDetailView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
 
-            MissionStatusChip(status: viewModel.mission.status)
+            MissionStatusChip(status: viewModel.mission.status, label: viewModel.mission.statusLabel)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -88,25 +88,24 @@ struct MissionDetailView: View {
                 .frame(minHeight: 18)
 
             HStack(alignment: .firstTextBaseline, spacing: DesignSystem.Spacing.space1) {
-                Text(mission.collectedKilograms)
+                Text(mission.details.itemCount.formatted())
                     .font(DesignSystem.Typography.metric.proportionalFont)
                     .tracking(-0.68)
-                Text("kg")
+                Text(mission.details.itemCount == 1 ? "item" : "items")
                     .font(.custom("DMSans-Medium", size: 15, relativeTo: .body))
                     .foregroundStyle(DesignSystem.Colors.inkMuted)
             }
-            .frame(height: weightHeight)
+            .frame(height: itemCountHeight)
             .accessibilityElement(children: .combine)
 
             MissionStats(items: [
                 (mission.duration, "Duration"),
                 (mission.distance, "Distance"),
-                ("\(mission.details.itemCount)", "Items")
+                (mission.details.alertCount.formatted(), "Alerts")
             ])
             MissionStats(items: [
-                (mission.details.batteryUsed, "Battery used"),
-                (mission.details.averageSpeed, "Avg speed"),
-                (mission.details.alerts, "Alerts")
+                (viewModel.batteryDrop, "Battery drop"),
+                (viewModel.averageSpeed, "Avg speed")
             ])
         }
         .padding(17)
@@ -123,6 +122,11 @@ struct MissionDetailView: View {
                 .frame(minHeight: 22)
                 .accessibilityAddTraits(.isHeader)
 
+            if collection.isEmpty {
+                Text("No items collected")
+                    .typography(.label)
+                    .foregroundStyle(DesignSystem.Colors.inkMuted)
+            }
             ForEach(collection) { item in
                 VStack(spacing: DesignSystem.Spacing.space1) {
                     HStack {
@@ -171,6 +175,13 @@ struct MissionDetailView: View {
     private var missionLog: some View {
         let events = viewModel.events
         return VStack(spacing: 0) {
+            if events.isEmpty {
+                Text("No events recorded")
+                    .typography(.label)
+                    .foregroundStyle(DesignSystem.Colors.inkMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(DesignSystem.Spacing.space4)
+            }
             ForEach(events) { event in
                 logRow(event)
                 if event.id != events.last?.id {
@@ -204,9 +215,11 @@ struct MissionDetailView: View {
                 Text(event.title)
                     .font(.custom("DMSans-SemiBold", size: 15, relativeTo: .body))
                     .lineHeight(.multiple(factor: 20.0 / 15.0))
-                Text(event.detail)
-                    .typography(.label)
-                    .foregroundStyle(foreground)
+                if !event.detail.isEmpty {
+                    Text(event.detail)
+                        .typography(.label)
+                        .foregroundStyle(foreground)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
