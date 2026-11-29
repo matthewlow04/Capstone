@@ -16,7 +16,7 @@ struct MissionView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: DesignSystem.Spacing.space3) {
                 header
-                MissionSegments(options: MissionViewModel.Period.allCases, selection: $viewModel.period)
+                GlassSegmentedControl(options: MissionViewModel.Period.allCases, selection: $viewModel.period, title: \.rawValue)
                     .accessibilityLabel("Mission summary period")
                 summaryCard(viewModel.summary)
 

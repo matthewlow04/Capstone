@@ -22,7 +22,11 @@ struct MissionDetailView: View {
                     summary
                     collectionBreakdown
                     logHeader
-                    MissionSegments(options: MissionDetailViewModel.LogFilter.allCases, selection: $viewModel.logFilter)
+                    GlassSegmentedControl(
+                        options: MissionDetailViewModel.LogFilter.allCases,
+                        selection: $viewModel.logFilter,
+                        title: \.rawValue
+                    )
                         .accessibilityLabel("Mission log filter")
                     missionLog
                 }

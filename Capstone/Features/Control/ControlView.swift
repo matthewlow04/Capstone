@@ -4,7 +4,7 @@ struct ControlView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .largeTitle) private var metricLineHeight: CGFloat = 36
     @ScaledMetric(relativeTo: .caption) private var feedHeight: CGFloat = 160
-    @State private var viewModel = ControlViewModel()
+    @Bindable var viewModel: ControlViewModel
 
     private let spacing: CGFloat = 10
     private let cardShape = RoundedRectangle(cornerRadius: 24)
@@ -47,6 +47,9 @@ struct ControlView: View {
         } message: {
             Text(viewModel.messageBody)
         }
+        .sheet(isPresented: $viewModel.showsDetectionLog) {
+            DetectionLogSheet(viewModel: viewModel)
+        }
         .fullScreenCover(isPresented: $viewModel.showsCamera) {
             cameraPreview
         }
@@ -58,13 +61,7 @@ struct ControlView: View {
         HStack(alignment: isManual ? .center : .top, spacing: DesignSystem.Spacing.space2) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: DesignSystem.Spacing.space1) {
-                    if isManual {
-                        Image("Manual/Status")
-                            .renderingMode(.template)
-                            .foregroundStyle(DesignSystem.Colors.accent)
-                            .accessibilityHidden(true)
-                    }
-                    Text(isManual ? viewModel.manualBoatLabel : viewModel.boatID)
+                    Text(viewModel.boatID)
                         .typography(.caption)
                         .foregroundStyle(DesignSystem.Colors.inkMuted)
                         .frame(minHeight: 16)
@@ -73,8 +70,8 @@ struct ControlView: View {
                     .typography(.headline)
                     .frame(minHeight: 22)
             }
-            .padding(.horizontal, isManual ? 13 : 15)
-            .padding(.vertical, isManual ? 9 : 11)
+            .padding(.horizontal,  DesignSystem.Spacing.space3)
+            .padding(.vertical, DesignSystem.Spacing.space2)
             .glassSurface(in: RoundedRectangle(cornerRadius: 16))
             .accessibilityElement(children: .combine)
 
@@ -158,9 +155,10 @@ struct ControlView: View {
             caption: viewModel.detectionCaption,
             title: viewModel.detectionTitle,
             position: viewModel.detectionPosition,
-            confidence: viewModel.detectionConfidence
+            confidence: viewModel.detectionConfidence,
+            isLogged: viewModel.detectionLog != nil
         ) {
-            viewModel.previewCommand("Log detection")
+            viewModel.showsDetectionLog = true
         }
     }
 

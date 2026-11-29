@@ -130,8 +130,41 @@ final class CapstoneUITests: XCTestCase {
         XCTAssertTrue(joystick.exists)
 
         log.tap()
-        XCTAssertTrue(app.alerts["Log detection"].waitForExistence(timeout: 5))
-        app.alerts.buttons["OK"].tap()
+        let sheetTitle = app.staticTexts["LOG DETECTION · MANUAL"]
+        let collected = app.buttons["Collected"]
+        let failed = app.buttons["Failed to collect"]
+        let accepted = app.buttons["Yes, plastic bottle"]
+        let rejected = app.buttons["No, something else"]
+
+        XCTAssertTrue(sheetTitle.waitForExistence(timeout: 5))
+        XCTAssertTrue(collected.isSelected)
+        XCTAssertTrue(accepted.isSelected)
+
+        let logScreenshot = XCTAttachment(screenshot: app.screenshot())
+        logScreenshot.name = "Detection log sheet"
+        logScreenshot.lifetime = .keepAlways
+        add(logScreenshot)
+
+        failed.tap()
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(log.waitForExistence(timeout: 5))
+        log.tap()
+        XCTAssertTrue(collected.waitForExistence(timeout: 5))
+        XCTAssertTrue(collected.isSelected)
+
+        failed.tap()
+        rejected.tap()
+        app.buttons["Save to log"].tap()
+        let editLog = app.buttons["Edit detection log"]
+        XCTAssertTrue(editLog.waitForExistence(timeout: 5))
+
+        app.buttons["Missions"].tap()
+        app.buttons["Control"].tap()
+        editLog.tap()
+        XCTAssertTrue(sheetTitle.waitForExistence(timeout: 5))
+        XCTAssertTrue(failed.isSelected)
+        XCTAssertTrue(rejected.isSelected)
+        app.buttons["Cancel"].tap()
 
         autonomous.tap()
         XCTAssertTrue(app.buttons["Bow camera"].waitForExistence(timeout: 5))

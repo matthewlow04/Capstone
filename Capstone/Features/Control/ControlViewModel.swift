@@ -8,7 +8,14 @@ final class ControlViewModel {
         case manual = "Manual"
     }
 
+    struct DetectionLog {
+        let accepted: Bool
+        let success: Bool
+    }
+
     var mode: Mode = .autonomous
+    var showsDetectionLog = false
+    private(set) var detectionLog: DetectionLog?
 
     let boatID = "SKIMMER-01"
     let missionName = "Harbourfront West"
@@ -32,7 +39,9 @@ final class ControlViewModel {
     let detectionCaption = "LATEST DETECTION · 12 S AGO"
     let detectionTitle = "Plastic bottle"
     let detectionPosition = "8 m ahead · port"
-    let detectionConfidence = "92% match"
+    let detectionConfidencePercentage = "92%"
+    var detectionConfidence: String { "\(detectionConfidencePercentage) match" }
+    var detectionCameraSource: String { "\(cameraName) · 9:41 AM" }
     let signalAlertTitle = "Weak signal"
     let signalAlertDetail = "2 bars · video may lag"
     let debrisAlertTitle = "Debris cluster ahead"
@@ -45,6 +54,11 @@ final class ControlViewModel {
 
     var cameraStatus: String {
         "Live · \(cameraName)"
+    }
+
+    func saveDetectionLog(accepted: Bool, success: Bool) {
+        detectionLog = DetectionLog(accepted: accepted, success: success)
+        showsDetectionLog = false
     }
 
     func showAllAlerts() {

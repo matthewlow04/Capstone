@@ -5,6 +5,7 @@ struct ManualDetectionPanel: View {
     let title: String
     let position: String
     let confidence: String
+    let isLogged: Bool
     let onLog: () -> Void
 
     var body: some View {
@@ -17,7 +18,7 @@ struct ManualDetectionPanel: View {
                 Spacer(minLength: DesignSystem.Spacing.space2)
 
                 Button(action: onLog) {
-                    Text("Log")
+                    Text(isLogged ? "Logged" : "Log")
                         .font(.custom("DMSans-SemiBold", size: 14, relativeTo: .subheadline))
                         .padding(.horizontal, 17)
                         .frame(minHeight: 40)
@@ -25,7 +26,7 @@ struct ManualDetectionPanel: View {
                         .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Log detection")
+                .accessibilityLabel(isLogged ? "Edit detection log" : "Log detection")
             }
 
             HStack(spacing: DesignSystem.Spacing.space3) {

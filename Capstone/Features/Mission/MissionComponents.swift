@@ -1,40 +1,6 @@
 import CoreLocation
 import SwiftUI
 
-struct MissionSegments<Option: RawRepresentable & Hashable>: View where Option.RawValue == String {
-    let options: [Option]
-    @Binding var selection: Option
-
-    var body: some View {
-        HStack(spacing: DesignSystem.Spacing.space1) {
-            ForEach(options, id: \.self) { period in
-                let isSelected = period == selection
-                Button {
-                    selection = period
-                } label: {
-                    Text(period.rawValue)
-                        .font(.custom("DMSans-Medium", size: 14, relativeTo: .subheadline))
-                        .foregroundStyle(isSelected ? DesignSystem.Colors.ink : DesignSystem.Colors.inkMuted)
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                        .background {
-                            if isSelected {
-                                Capsule()
-                                    .fill(DesignSystem.Colors.glassFillStrong)
-                                    .overlay { Capsule().strokeBorder(DesignSystem.Colors.glassStroke) }
-                            }
-                        }
-                        .contentShape(.capsule)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
-            }
-        }
-        .padding(5)
-        .glassSurface(in: Capsule(), sheen: false, shadow: false)
-        .accessibilityElement(children: .contain)
-    }
-}
-
 struct MissionStatusChip: View {
     let status: MissionViewModel.Status?
     let label: String

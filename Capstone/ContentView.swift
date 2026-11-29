@@ -8,6 +8,7 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var control = ControlViewModel()
     @State private var selection: CapstoneTab = .control
     @State private var selectedMission: MissionViewModel.Mission?
 
@@ -19,7 +20,7 @@ struct ContentView: View {
 
             if let selectedMission {
                 MissionDetailView(mission: selectedMission) { showMission(nil) }
-                    .transition(.move(edge: .leading))
+                    .transition(.move(edge: .trailing))
                     .zIndex(1)
             }
         }
@@ -29,7 +30,7 @@ struct ContentView: View {
         Group {
             switch selection {
             case .control:
-                ControlView()
+                ControlView(viewModel: control)
             case .missions:
                 MissionView(onSelectMission: showMission)
             }
