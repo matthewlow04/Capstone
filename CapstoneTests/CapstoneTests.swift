@@ -42,6 +42,7 @@ struct CapstoneTests {
         #expect(item.details.distanceMeters == nil)
         #expect(item.details.averageSpeed == nil)
         #expect(model.summary.collected == "2")
+        #expect(model.summary.alerts == "1")
 
         let detail = MissionDetailViewModel(mission: item)
         detail.logFilter = .garbageCollected

@@ -1,15 +1,16 @@
 import SwiftUI
 
 struct MissionDetailView: View {
-    @Environment(\.dismiss) private var dismiss
     @ScaledMetric(relativeTo: .largeTitle) private var itemCountHeight: CGFloat = 36
     @ScaledMetric(relativeTo: .caption) private var timeWidth: CGFloat = 52
     @State private var viewModel: MissionDetailViewModel
 
     private let cardShape = RoundedRectangle(cornerRadius: 24)
+    private let onBack: () -> Void
 
-    init(mission: MissionViewModel.Mission) {
+    init(mission: MissionViewModel.Mission, onBack: @escaping () -> Void) {
         _viewModel = State(initialValue: MissionDetailViewModel(mission: mission))
+        self.onBack = onBack
     }
 
     var body: some View {
@@ -30,19 +31,21 @@ struct MissionDetailView: View {
                 .padding(.bottom, max(DesignSystem.Spacing.space10, viewport.safeAreaInsets.bottom))
                 .frame(maxWidth: 520)
                 .frame(maxWidth: .infinity)
-                .background { ScreenBackground(tealCenterY: 1090) }
             }
             .scrollIndicators(.hidden)
             .ignoresSafeArea(.container, edges: .vertical)
         }
-        .background(DesignSystem.Colors.bg.ignoresSafeArea())
+        .background {
+            ScreenBackground()
+                .ignoresSafeArea()
+        }
         .foregroundStyle(DesignSystem.Colors.ink)
-        .accessibilityAction(.escape) { dismiss() }
+        .accessibilityAction(.escape) { onBack() }
     }
 
     private var backButton: some View {
         Button {
-            dismiss()
+            onBack()
         } label: {
             HStack(spacing: DesignSystem.Spacing.space2) {
                 Image("MissionDetail/back")
@@ -101,11 +104,12 @@ struct MissionDetailView: View {
             MissionStats(items: [
                 (mission.duration, "Duration"),
                 (mission.distance, "Distance"),
-                (mission.details.alertCount.formatted(), "Alerts")
+                (mission.details.itemCount.formatted(), "Items")
             ])
             MissionStats(items: [
                 (viewModel.batteryDrop, "Battery drop"),
-                (viewModel.averageSpeed, "Avg speed")
+                (viewModel.averageSpeed, "Avg speed"),
+                (mission.details.alertCount.formatted(), "Alerts")
             ])
         }
         .padding(17)

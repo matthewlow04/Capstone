@@ -24,6 +24,7 @@ final class MissionViewModel {
         let missions: String
         let onWater: String
         let covered: String
+        let alerts: String
         let barHeights: [Double]
     }
 
@@ -67,7 +68,6 @@ final class MissionViewModel {
 
     var period: Period = .month
     var statusFilter: Status?
-    var selectedMission: Mission?
 
     private let missions: [Mission]
     private let referenceDate: Date
@@ -133,6 +133,7 @@ final class MissionViewModel {
             missions: String(missions.count),
             onWater: Mission.durationLabel(durations.isEmpty ? nil : durations.reduce(0, +)),
             covered: Mission.distanceLabel(distances.isEmpty ? nil : distances.reduce(0, +)),
+            alerts: missions.reduce(0) { $0 + $1.details.alertCount }.formatted(),
             barHeights: counts.map { 58 * Double($0) / Double(maximum) }
         )
     }

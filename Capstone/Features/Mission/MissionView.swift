@@ -8,6 +8,8 @@ struct MissionView: View {
         calendar: MissionRecords.previewCalendar
     )
 
+    let onSelectMission: (MissionViewModel.Mission) -> Void
+
     private let cardShape = RoundedRectangle(cornerRadius: 24)
 
     var body: some View {
@@ -25,7 +27,7 @@ struct MissionView: View {
 
                 ForEach(viewModel.recentMissions) { mission in
                     Button {
-                        viewModel.selectedMission = mission
+                        onSelectMission(mission)
                     } label: {
                         missionCard(mission)
                     }
@@ -43,9 +45,6 @@ struct MissionView: View {
         .ignoresSafeArea(.container, edges: .bottom)
         .scrollIndicators(.hidden)
         .foregroundStyle(DesignSystem.Colors.ink)
-        .fullScreenCover(item: $viewModel.selectedMission) { mission in
-            MissionDetailView(mission: mission)
-        }
     }
 
     private var header: some View {
@@ -78,10 +77,15 @@ struct MissionView: View {
 
     private func summaryCard(_ summary: MissionViewModel.Summary) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(summary.title)
-                .typography(.label)
-                .foregroundStyle(DesignSystem.Colors.inkMuted)
-                .frame(minHeight: 18)
+            HStack(alignment: .firstTextBaseline, spacing: DesignSystem.Spacing.space2) {
+                Text(summary.title)
+                    .typography(.label)
+                Spacer(minLength: 0)
+                Text(summary.alerts == "1" ? "1 alert" : "\(summary.alerts) alerts")
+                    .typography(.caption)
+            }
+            .foregroundStyle(DesignSystem.Colors.inkMuted)
+            .frame(minHeight: 18)
 
             HStack(alignment: .firstTextBaseline, spacing: DesignSystem.Spacing.space1) {
                 Text(summary.collected)
@@ -98,8 +102,12 @@ struct MissionView: View {
 
             barChart(summary.barHeights)
 
-            MissionStats(items: [(summary.missions, "Missions"), (summary.onWater, "On water"), (summary.covered, "Covered")])
-                .padding(.top, 14)
+            MissionStats(items: [
+                (summary.missions, "Missions"),
+                (summary.onWater, "On water"),
+                (summary.covered, "Covered")
+            ])
+            .padding(.top, 14)
         }
         .padding(17)
         .glassSurface(in: cardShape)
@@ -145,7 +153,12 @@ struct MissionView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            MissionStats(items: [(mission.collected, "Collected"), (mission.duration, "Duration"), (mission.distance, "Distance")])
+            MissionStats(items: [
+                (mission.details.itemCount.formatted(), "Items"),
+                (mission.duration, "Duration"),
+                (mission.distance, "Distance"),
+                (mission.details.alertCount.formatted(), "Alerts")
+            ])
         }
         .multilineTextAlignment(.leading)
         .padding(17)

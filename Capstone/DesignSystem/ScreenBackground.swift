@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ScreenBackground: View {
     var tealVerticalOffset: CGFloat = 46
-    var tealCenterY: CGFloat?
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -18,7 +17,7 @@ struct ScreenBackground: View {
 
                 Image("ScreenBackground/TealGlow")
                     .opacity(colorScheme == .light ? 0.20 / 0.45 : 1)
-                    .position(x: geometry.size.width - 40, y: tealCenterY ?? geometry.size.height + tealVerticalOffset)
+                    .position(x: geometry.size.width - 40, y: geometry.size.height + tealVerticalOffset)
             }
             .clipped()
         }
