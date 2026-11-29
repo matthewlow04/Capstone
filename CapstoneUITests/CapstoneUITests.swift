@@ -102,6 +102,43 @@ final class CapstoneUITests: XCTestCase {
     }
 
     @MainActor
+    func testManualControlWithoutMap() {
+        let app = XCUIApplication()
+        app.launch()
+        let manual = app.buttons["Manual"]
+        let autonomous = app.buttons["Autonomous"]
+
+        XCTAssertTrue(autonomous.waitForExistence(timeout: 5))
+        XCTAssertTrue(autonomous.isSelected)
+        manual.tap()
+
+        let log = app.buttons["Log detection"]
+        XCTAssertTrue(log.waitForExistence(timeout: 5))
+        XCTAssertTrue(manual.isSelected)
+        XCTAssertFalse(app.buttons["Bow camera"].exists)
+
+        let joystick = app.descendants(matching: .any)["manual-joystick"]
+        XCTAssertTrue(joystick.exists)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Manual Control"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+
+        let center = joystick.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let right = joystick.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+        center.press(forDuration: 0.05, thenDragTo: right)
+        XCTAssertTrue(joystick.exists)
+
+        log.tap()
+        XCTAssertTrue(app.alerts["Log detection"].waitForExistence(timeout: 5))
+        app.alerts.buttons["OK"].tap()
+
+        autonomous.tap()
+        XCTAssertTrue(app.buttons["Bow camera"].waitForExistence(timeout: 5))
+        XCTAssertTrue(autonomous.isSelected)
+    }
+
+    @MainActor
     func testLaunchPerformance() throws {
         // This measures how long it takes to launch your application.
         measure(metrics: [XCTApplicationLaunchMetric()]) {

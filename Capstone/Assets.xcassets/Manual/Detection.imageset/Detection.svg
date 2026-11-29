@@ -1,0 +1,23 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="128" height="84" viewBox="0 0 128 84" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Illustration (replace with camera frame)" clip-path="url(#clip0_0_242)">
+<path id="Vector" d="M0 22C25 18 50 26 75 22C100 18 110 18 128 22" stroke-width="1.2" stroke="#7CC0C3" stroke-opacity="0.2"/>
+<path id="Vector_2" d="M64 56C83.8823 56 100 53.3137 100 50C100 46.6863 83.8823 44 64 44C44.1177 44 28 46.6863 28 50C28 53.3137 44.1177 56 64 56Z" fill="#7CC0C3" fill-opacity="0.12"/>
+<g id="Group">
+<path id="Vector_3" d="M70.7973 34.0603L41.6884 41.318C37.9373 42.2533 35.6545 46.0524 36.5898 49.8035L37.0736 51.7441C38.0089 55.4953 41.808 57.778 45.5592 56.8427L74.668 49.5851C78.4192 48.6498 80.7019 44.8507 79.7667 41.0995L79.2828 39.159C78.3475 35.4078 74.5484 33.1251 70.7973 34.0603Z" fill="#DBE9EE" fill-opacity="0.9"/>
+<path id="Vector_4" d="M60.124 36.7215L44.5993 40.5922L48.4701 56.117L63.9948 52.2462L60.124 36.7215Z" fill="#7CC0C3" fill-opacity="0.55"/>
+<path id="Vector_5" d="M83.1666 34.0682L80.2557 34.7939C79.184 35.0611 78.5317 36.1466 78.799 37.2184L80.2505 43.0401C80.5177 44.1119 81.6032 44.7641 82.6749 44.4969L85.5858 43.7711C86.6576 43.5039 87.3098 42.4184 87.0426 41.3467L85.591 35.5249C85.3238 34.4532 84.2384 33.8009 83.1666 34.0682Z" fill="#DBE9EE" fill-opacity="0.9"/>
+<path id="Vector_6" d="M88.7451 33.7079L86.8046 34.1917C86.0007 34.3921 85.5116 35.2062 85.712 36.0101L86.9216 40.8615C87.122 41.6654 87.9361 42.1545 88.7399 41.9541L90.6805 41.4703C91.4843 41.2698 91.9735 40.4557 91.7731 39.6519L90.5635 34.8004C90.3631 33.9966 89.549 33.5075 88.7451 33.7079Z" fill="#3C6E71"/>
+</g>
+<g id="Group_2">
+<path id="Vector_7" d="M26 28V20H34" stroke-width="2" stroke-linecap="round" stroke="#F2B45A"/>
+<path id="Vector_8" d="M94 20H102V28" stroke-width="2" stroke-linecap="round" stroke="#F2B45A"/>
+<path id="Vector_9" d="M102 60V68H94" stroke-width="2" stroke-linecap="round" stroke="#F2B45A"/>
+<path id="Vector_10" d="M34 68H26V60" stroke-width="2" stroke-linecap="round" stroke="#F2B45A"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_242">
+<rect width="128" height="84" fill="white"/>
+</clipPath>
+</defs>
+</svg>

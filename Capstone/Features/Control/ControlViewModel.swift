@@ -3,6 +3,13 @@ import Observation
 @MainActor
 @Observable
 final class ControlViewModel {
+    enum Mode: String {
+        case autonomous = "Autonomous"
+        case manual = "Manual"
+    }
+
+    var mode: Mode = .autonomous
+
     let boatID = "SKIMMER-01"
     let missionName = "Harbourfront West"
     let operatingStatus = "Cleaning · Auto"
@@ -16,7 +23,16 @@ final class ControlViewModel {
     let cameraName = "Bow camera"
     let cameraDelay = "0.4 s delay"
 
-    let activeAlerts = "3 active"
+    let alertCount = "3"
+    var activeAlerts: String { "\(alertCount) active" }
+    var manualBoatLabel: String { "\(boatID) · MANUAL" }
+    let manualSpeed = "1.4"
+    let manualSpeedUnit = "kn"
+    let throttle = "Throttle 40%"
+    let detectionCaption = "LATEST DETECTION · 12 S AGO"
+    let detectionTitle = "Plastic bottle"
+    let detectionPosition = "8 m ahead · port"
+    let detectionConfidence = "92% match"
     let signalAlertTitle = "Weak signal"
     let signalAlertDetail = "2 bars · video may lag"
     let debrisAlertTitle = "Debris cluster ahead"

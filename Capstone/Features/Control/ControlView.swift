@@ -10,28 +10,37 @@ struct ControlView: View {
     private let cardShape = RoundedRectangle(cornerRadius: 24)
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: spacing) {
-                header
-                modeStrip
-                telemetry
-                Button {
-                    viewModel.showsCamera = true
-                } label: {
-                    cameraCard(height: feedHeight, showsDelay: true)
+        GeometryReader { viewport in
+            ScrollView {
+                VStack(alignment: .leading, spacing: isManual ? DesignSystem.Spacing.space3 : spacing) {
+                    header
+                    modeStrip
+                    if isManual {
+                        detection
+                        telemetry
+                        joystickArea
+                    } else {
+                        telemetry
+                        Button {
+                            viewModel.showsCamera = true
+                        } label: {
+                            cameraCard(height: feedHeight, showsDelay: true)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(viewModel.cameraName)
+                        .accessibilityHint("Opens the camera preview")
+                        alerts
+                        actions
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(viewModel.cameraName)
-                .accessibilityHint("Opens the camera preview")
-                alerts
-                actions
+                .padding(.horizontal, DesignSystem.Spacing.space4)
+                .padding(.top, 5)
+                .frame(minHeight: isManual ? viewport.size.height : 0, alignment: .top)
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, DesignSystem.Spacing.space4)
-            .padding(.top, 5)
-            .frame(maxWidth: 520)
-            .frame(maxWidth: .infinity)
+            .scrollIndicators(.hidden)
         }
-        .scrollIndicators(.hidden)
         .foregroundStyle(DesignSystem.Colors.ink)
         .alert(viewModel.messageTitle, isPresented: $viewModel.showsMessage) {
             Button("OK", role: .cancel) {}
@@ -43,37 +52,48 @@ struct ControlView: View {
         }
     }
 
+    private var isManual: Bool { viewModel.mode == .manual }
+
     private var header: some View {
-        HStack(alignment: .top, spacing: DesignSystem.Spacing.space2) {
+        HStack(alignment: isManual ? .center : .top, spacing: DesignSystem.Spacing.space2) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(viewModel.boatID)
-                    .typography(.caption)
-                    .foregroundStyle(DesignSystem.Colors.inkMuted)
-                    .frame(minHeight: 16)
+                HStack(spacing: DesignSystem.Spacing.space1) {
+                    if isManual {
+                        Image("Manual/Status")
+                            .renderingMode(.template)
+                            .foregroundStyle(DesignSystem.Colors.accent)
+                            .accessibilityHidden(true)
+                    }
+                    Text(isManual ? viewModel.manualBoatLabel : viewModel.boatID)
+                        .typography(.caption)
+                        .foregroundStyle(DesignSystem.Colors.inkMuted)
+                        .frame(minHeight: 16)
+                }
                 Text(viewModel.missionName)
                     .typography(.headline)
                     .frame(minHeight: 22)
             }
-            .padding(.horizontal, 15)
-            .padding(.vertical, 11)
+            .padding(.horizontal, isManual ? 13 : 15)
+            .padding(.vertical, isManual ? 9 : 11)
             .glassSurface(in: RoundedRectangle(cornerRadius: 16))
             .accessibilityElement(children: .combine)
 
             Spacer(minLength: 0)
-            statusChip(viewModel.operatingStatus)
+            if isManual {
+                HStack(spacing: DesignSystem.Spacing.space3) {
+                    manualAlertButton
+                    emergencyStopButton
+                }
+            } else {
+                statusChip(viewModel.operatingStatus)
+            }
         }
     }
 
     private var modeStrip: some View {
         HStack(spacing: DesignSystem.Spacing.space1) {
-            Text("Autonomous")
-                .frame(maxWidth: .infinity, minHeight: 36)
-                .glassSurface(in: Capsule(), fill: DesignSystem.Colors.glassFillStrong, sheen: false)
-                .accessibilityAddTraits(.isSelected)
-
-            Text("Manual")
-                .frame(maxWidth: .infinity, minHeight: 36)
-                .foregroundStyle(DesignSystem.Colors.inkMuted)
+            modeButton(.autonomous)
+            modeButton(.manual)
 
             Text("Return")
                 .frame(maxWidth: .infinity, minHeight: 36)
@@ -86,20 +106,88 @@ struct ControlView: View {
         .accessibilityLabel("Driving mode")
     }
 
+    private func modeButton(_ mode: ControlViewModel.Mode) -> some View {
+        let selected = viewModel.mode == mode
+        return Button {
+            viewModel.mode = mode
+        } label: {
+            Text(mode.rawValue)
+                .foregroundStyle(selected ? DesignSystem.Colors.ink : DesignSystem.Colors.inkMuted)
+                .frame(maxWidth: .infinity, minHeight: 36)
+                .background {
+                    if selected {
+                        Capsule()
+                            .fill(DesignSystem.Colors.glassFillStrong)
+                            .overlay { Capsule().strokeBorder(DesignSystem.Colors.glassStroke) }
+                    }
+                }
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private var manualAlertButton: some View {
+        Button {
+            viewModel.showAllAlerts()
+        } label: {
+            Image("Manual/Bell")
+                .renderingMode(.template)
+                .foregroundStyle(DesignSystem.Colors.ink)
+                .frame(width: 44, height: 44)
+                .glassSurface(in: Circle())
+                .overlay(alignment: .topTrailing) {
+                    Text(viewModel.alertCount)
+                        .font(.custom("DMSans-SemiBold", size: 12, relativeTo: .caption))
+                        .foregroundStyle(DesignSystem.Colors.bg)
+                        .padding(.horizontal, DesignSystem.Spacing.space1)
+                        .frame(minWidth: 20, minHeight: 20)
+                        .background(DesignSystem.Colors.warning, in: .capsule)
+                        .overlay { Capsule().strokeBorder(DesignSystem.Colors.bg, lineWidth: 2) }
+                        .offset(x: 4, y: -4)
+                }
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("All alerts")
+        .accessibilityValue(viewModel.activeAlerts)
+    }
+
+    private var detection: some View {
+        ManualDetectionPanel(
+            caption: viewModel.detectionCaption,
+            title: viewModel.detectionTitle,
+            position: viewModel.detectionPosition,
+            confidence: viewModel.detectionConfidence
+        ) {
+            viewModel.previewCommand("Log detection")
+        }
+    }
+
+    private var joystickArea: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            ManualJoystickPreview()
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
     private var telemetry: some View {
+        let gap = isManual ? DesignSystem.Spacing.space2 : spacing
         let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: spacing))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: spacing))
+            ? AnyLayout(VStackLayout(spacing: gap))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: gap))
 
         return layout {
             metric("Battery", value: viewModel.batteryLevel, unit: "%", icon: "Battery")
             metric("Bin", value: viewModel.binLevel, unit: "%", icon: "Bin")
             metric(
                 "Speed",
-                value: viewModel.speed,
-                unit: viewModel.speedUnit,
+                value: isManual ? viewModel.manualSpeed : viewModel.speed,
+                unit: isManual ? viewModel.manualSpeedUnit : viewModel.speedUnit,
                 icon: "Speed",
-                detail: viewModel.elapsedTime
+                detail: isManual ? viewModel.throttle : viewModel.elapsedTime
             )
         }
     }
@@ -357,22 +445,26 @@ struct ControlView: View {
             }
             .buttonStyle(.plain)
 
-            Button {
-                viewModel.previewCommand("Emergency stop")
-            } label: {
-                controlIcon("Stop", color: DesignSystem.Colors.onFill)
-                    .frame(width: 52, height: 52)
-                    .background {
-                        Circle()
-                            .fill(DesignSystem.Colors.dangerFill)
-                            .overlay { Circle().strokeBorder(DesignSystem.Colors.glassStroke) }
-                            .shadow(color: DesignSystem.Colors.dangerFill.opacity(0.45), radius: 12, y: 8)
-                    }
-                    .contentShape(.circle)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Emergency stop")
+            emergencyStopButton
         }
+    }
+
+    private var emergencyStopButton: some View {
+        Button {
+            viewModel.previewCommand("Emergency stop")
+        } label: {
+            controlIcon("Stop", color: DesignSystem.Colors.onFill)
+                .frame(width: 52, height: 52)
+                .background {
+                    Circle()
+                        .fill(DesignSystem.Colors.dangerFill)
+                        .overlay { Circle().strokeBorder(DesignSystem.Colors.glassStroke) }
+                        .shadow(color: DesignSystem.Colors.dangerFill.opacity(0.45), radius: 12, y: 8)
+                }
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Emergency stop")
     }
 
     private func actionLabel(_ title: String, icon: String, color: Color) -> some View {
