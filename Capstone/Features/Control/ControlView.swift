@@ -56,7 +56,7 @@ struct ControlView: View {
             }
             .padding(.horizontal, 15)
             .padding(.vertical, 11)
-            .controlGlass(in: RoundedRectangle(cornerRadius: 16))
+            .glassSurface(in: RoundedRectangle(cornerRadius: 16))
             .accessibilityElement(children: .combine)
 
             Spacer(minLength: 0)
@@ -68,7 +68,7 @@ struct ControlView: View {
         HStack(spacing: DesignSystem.Spacing.space1) {
             Text("Autonomous")
                 .frame(maxWidth: .infinity, minHeight: 36)
-                .controlGlass(in: Capsule(), fill: DesignSystem.Colors.glassFillStrong, sheen: false)
+                .glassSurface(in: Capsule(), fill: DesignSystem.Colors.glassFillStrong, sheen: false)
                 .accessibilityAddTraits(.isSelected)
 
             Text("Manual")
@@ -81,7 +81,7 @@ struct ControlView: View {
         }
         .font(.custom("DMSans-Medium", size: 14, relativeTo: .subheadline))
         .padding(5)
-        .controlGlass(in: Capsule(), sheen: false, shadow: false)
+        .glassSurface(in: Capsule(), sheen: false, shadow: false)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Driving mode")
     }
@@ -149,7 +149,7 @@ struct ControlView: View {
         .padding(.top, 17)
         .padding(.bottom, 16)
         .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
-        .controlGlass(in: cardShape)
+        .glassSurface(in: cardShape)
         .accessibilityElement(children: .combine)
     }
 
@@ -164,7 +164,7 @@ struct ControlView: View {
         .padding(.horizontal, 13)
         .padding(.vertical, 4)
         .frame(minHeight: 28)
-        .controlGlass(in: Capsule(), shadow: false)
+        .glassSurface(in: Capsule(), shadow: false)
     }
 
     private func cameraCard(height: CGFloat, showsDelay: Bool) -> some View {
@@ -264,7 +264,7 @@ struct ControlView: View {
                         .font(.custom("DMSans-SemiBold", size: 14, relativeTo: .subheadline))
                         .padding(.horizontal, 17)
                         .frame(minHeight: 40)
-                        .controlGlass(in: Capsule())
+                        .glassSurface(in: Capsule())
                         .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
@@ -316,10 +316,10 @@ struct ControlView: View {
 
                 controlIcon("Chevron", color: DesignSystem.Colors.ink)
                     .frame(width: 44, height: 44)
-                    .controlGlass(in: Circle())
+                    .glassSurface(in: Circle())
             }
             .padding(13)
-            .controlGlass(in: cardShape)
+            .glassSurface(in: cardShape)
             .contentShape(cardShape)
         }
         .buttonStyle(.plain)
@@ -336,7 +336,7 @@ struct ControlView: View {
             } label: {
                 actionLabel("Pause", icon: "Pause", color: DesignSystem.Colors.ink)
                     .frame(minWidth: 100, minHeight: 52)
-                    .controlGlass(in: Capsule())
+                    .glassSurface(in: Capsule())
                     .contentShape(.capsule)
             }
             .buttonStyle(.plain)
@@ -389,35 +389,5 @@ struct ControlView: View {
             .renderingMode(.template)
             .foregroundStyle(color)
             .accessibilityHidden(true)
-    }
-}
-
-private extension View {
-    func controlGlass<Surface: InsettableShape>(
-        in shape: Surface,
-        fill: Color = DesignSystem.Colors.glassFill,
-        sheen: Bool = true,
-        shadow: Bool = true
-    ) -> some View {
-        background {
-            shape.fill(fill)
-                .overlay {
-                    if sheen {
-                        shape.fill(
-                            LinearGradient(
-                                stops: [
-                                    .init(color: DesignSystem.Colors.glassSheen, location: 0),
-                                    .init(color: .clear, location: 0.45)
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                    }
-                }
-                .overlay { shape.strokeBorder(DesignSystem.Colors.glassStroke) }
-                .background(.ultraThinMaterial.opacity(0.15), in: shape)
-                .shadow(color: .black.opacity(shadow ? 0.45 : 0), radius: 15, y: 10)
-        }
     }
 }

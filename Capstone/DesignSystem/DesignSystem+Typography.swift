@@ -18,6 +18,7 @@ extension DesignSystem {
         }
 
         let font: Font
+        let proportionalFont: Font
         fileprivate let lineHeight: CGFloat
         fileprivate let tracking: CGFloat
         fileprivate let textStyle: Font.TextStyle
@@ -31,6 +32,7 @@ extension DesignSystem {
             tabular: Bool = false
         ) {
             let font = Font.custom(face.rawValue, size: size, relativeTo: textStyle)
+            proportionalFont = font
             self.font = tabular ? font.monospacedDigit() : font
             self.lineHeight = lineHeight
             tracking = size * trackingEm

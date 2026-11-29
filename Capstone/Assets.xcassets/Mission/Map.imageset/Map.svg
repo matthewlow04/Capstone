@@ -1,0 +1,8 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Map">
+<path d="M0 16C0 7.16344 7.16344 0 16 0H56C64.8366 0 72 7.16344 72 16V56C72 64.8366 64.8366 72 56 72H16C7.16344 72 0 64.8366 0 56V16Z" fill="#0F2532"/>
+<path d="M16 0.5H56C64.5604 0.5 71.5 7.43959 71.5 16V56C71.5 64.5604 64.5604 71.5 56 71.5H16C7.43959 71.5 0.5 64.5604 0.5 56V16C0.5 7.43959 7.43959 0.5 16 0.5Z" stroke="white" stroke-opacity="0.14"/>
+<path id="Land" d="M0 0H72V8C50 14 30 4 0 10V0Z" fill="#121A20"/>
+<path id="Path" d="M10 60C20 40 30 50 38 32C46 14 56 20 62 12" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#7CC0C3"/>
+</g>
+</svg>

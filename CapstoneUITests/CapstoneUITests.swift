@@ -44,6 +44,31 @@ final class CapstoneUITests: XCTestCase {
     }
 
     @MainActor
+    func testMissionsPeriodFilterAndSummary() {
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["Missions"].tap()
+
+        XCTAssertTrue(app.staticTexts["Collected in November"].waitForExistence(timeout: 5))
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Missions overview"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+
+        app.buttons["Week"].tap()
+        XCTAssertTrue(app.staticTexts["Collected this week"].exists)
+
+        app.buttons["Filter missions"].tap()
+        app.buttons["Aborted"].tap()
+        XCTAssertTrue(app.buttons["mission-Harbourfront West sweep"].waitForNonExistence(timeout: 5))
+        app.buttons["mission-Sunnyside Beach"].tap()
+
+        XCTAssertTrue(app.navigationBars["Mission summary"].waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["mission-Sunnyside Beach"].exists)
+    }
+
+    @MainActor
     func testLaunchPerformance() throws {
         // This measures how long it takes to launch your application.
         measure(metrics: [XCTApplicationLaunchMetric()]) {
