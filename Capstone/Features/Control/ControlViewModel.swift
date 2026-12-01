@@ -13,8 +13,22 @@ final class ControlViewModel {
         let success: Bool
     }
 
-    var mode: Mode = .autonomous
-    var showsDetectionLog = false
+    private let raspberryPi: RaspberryPiClient
+
+    init(raspberryPi: RaspberryPiClient? = nil) {
+        self.raspberryPi = raspberryPi ?? .boatClient()
+    }
+
+    var mode: Mode = .autonomous {
+        didSet {
+            if mode != .manual { disconnectSteering() }
+        }
+    }
+    var showsDetectionLog = false {
+        didSet {
+            if showsDetectionLog { stopSteering() }
+        }
+    }
     private(set) var detectionLog: DetectionLog?
 
     let boatID = "SKIMMER-01"
@@ -48,12 +62,74 @@ final class ControlViewModel {
     let debrisAlertDetail = "In 12 m · slowing to collect"
 
     var showsCamera = false
-    var showsMessage = false
+    var showsMessage = false {
+        didSet {
+            if showsMessage { stopSteering() }
+        }
+    }
     private(set) var messageTitle = ""
     private(set) var messageBody = ""
 
     var cameraStatus: String {
         "Live · \(cameraName)"
+    }
+
+    var steeringConnection: RaspberryPiClient.SteeringConnection {
+        raspberryPi.steeringConnection
+    }
+
+    var canSteer: Bool {
+        mode == .manual && steeringConnection == .connected && !showsDetectionLog && !showsMessage
+    }
+
+    var steeringStatus: String {
+        switch steeringConnection {
+        case .disconnected: "Raspberry Pi disconnected"
+        case .connecting: "Connecting to Raspberry Pi…"
+        case .connected: "Raspberry Pi connected"
+        case .disconnecting: "Disconnecting…"
+        case .failed(let message): message
+        }
+    }
+
+    var steeringConnectionAction: String {
+        switch steeringConnection {
+        case .disconnected, .failed: "Connect"
+        case .connecting: "Cancel"
+        case .connected, .disconnecting: "Disconnect"
+        }
+    }
+
+    func toggleSteeringConnection() {
+        guard mode == .manual else { return }
+        switch steeringConnection {
+        case .disconnected, .failed:
+            raspberryPi.connectSteering()
+        case .connecting, .connected, .disconnecting:
+            disconnectSteering()
+        }
+    }
+
+    func steer(x: Double, y: Double) {
+        guard canSteer else { return }
+        raspberryPi.steer(x: x, y: y)
+    }
+
+    func stopSteering() {
+        raspberryPi.stopSteering()
+    }
+
+    func disconnectSteering() {
+        raspberryPi.disconnectSteering()
+    }
+
+    func emergencyStop() {
+        switch steeringConnection {
+        case .connecting, .connected, .disconnecting:
+            disconnectSteering()
+        case .disconnected, .failed:
+            previewCommand("Emergency stop")
+        }
     }
 
     func saveDetectionLog(accepted: Bool, success: Bool) {

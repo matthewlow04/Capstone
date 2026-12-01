@@ -1,9 +1,35 @@
 import Foundation
+import Observation
 
-/// HTTP transport for the Raspberry Pi. Add feature-specific operations here
-/// once the Pi's routes and payloads are defined.
 @MainActor
+@Observable
 final class RaspberryPiClient {
+    static let boatURL = URL(string: "http://192.168.2.64:8000")!
+
+    enum SteeringConnection: Equatable {
+        case disconnected
+        case connecting
+        case connected
+        case disconnecting
+        case failed(String)
+    }
+
+    private struct SteeringInput: Encodable {
+        var x = 0.0
+        var y = 0.0
+    }
+
+    private(set) var steeringConnection: SteeringConnection = .disconnected
+    @ObservationIgnored private var steeringInput = SteeringInput()
+    @ObservationIgnored private var steeringSocket: URLSessionWebSocketTask?
+
+    static func boatClient() -> RaspberryPiClient {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.allowsCellularAccess = false
+        configuration.timeoutIntervalForRequest = 10
+        return try! RaspberryPiClient(baseURL: boatURL, session: URLSession(configuration: configuration))
+    }
+
     enum RequestError: LocalizedError {
         case invalidBaseURL
         case invalidPath
@@ -60,6 +86,112 @@ final class RaspberryPiClient {
         }
         self.baseURL = baseURL.absoluteURL
         self.session = session
+    }
+
+    func connectSteering() {
+        guard steeringSocket == nil else { return }
+
+        let controlURL = baseURL.appending(path: "ws/control")
+        guard var components = URLComponents(url: controlURL, resolvingAgainstBaseURL: false) else {
+            steeringConnection = .failed("The Raspberry Pi address is invalid.")
+            return
+        }
+        components.scheme = components.scheme?.lowercased() == "https" ? "wss" : "ws"
+        guard let url = components.url else {
+            steeringConnection = .failed("The Raspberry Pi address is invalid.")
+            return
+        }
+
+        let socket = session.webSocketTask(with: URLRequest(url: url, timeoutInterval: 10))
+        socket.maximumMessageSize = 65_536
+        steeringSocket = socket
+        steeringConnection = .connecting
+        socket.resume()
+
+        Task { await runSteering(socket) }
+    }
+
+    func steer(x: Double, y: Double) {
+        guard steeringConnection == .connected, x.isFinite, y.isFinite else {
+            stopSteering()
+            return
+        }
+        steeringInput = SteeringInput(x: min(1, max(-1, x)), y: min(1, max(-1, y)))
+    }
+
+    func stopSteering() {
+        steeringInput = SteeringInput()
+    }
+
+    func disconnectSteering() {
+        stopSteering()
+        guard let socket = steeringSocket else {
+            steeringConnection = .disconnected
+            return
+        }
+        switch steeringConnection {
+        case .connected:
+            steeringConnection = .disconnecting
+            // Give the sender time for a final neutral frame without waiting indefinitely.
+            Task {
+                try? await Task.sleep(for: .milliseconds(300))
+                guard steeringSocket === socket else { return }
+                closeSteering(socket, state: .disconnected)
+            }
+        case .disconnecting:
+            break
+        default:
+            closeSteering(socket, state: .disconnected)
+        }
+    }
+
+    private func runSteering(_ socket: URLSessionWebSocketTask) async {
+        do {
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                group.addTask { try await self.sendSteering(socket) }
+                group.addTask {
+                    // This route sends no application data. Receive detects remote closure.
+                    while !Task.isCancelled {
+                        _ = try await socket.receive()
+                    }
+                }
+                defer {
+                    socket.cancel(with: .goingAway, reason: nil)
+                    group.cancelAll()
+                }
+                _ = try await group.next()
+            }
+            guard steeringSocket === socket else { return }
+            closeSteering(socket, state: .disconnected)
+        } catch {
+            guard steeringSocket === socket else { return }
+            let state: SteeringConnection = steeringConnection == .disconnecting
+                ? .disconnected
+                : .failed("Check the Pi and Wi-Fi, then reconnect.")
+            closeSteering(socket, state: state)
+        }
+    }
+
+    private func sendSteering(_ socket: URLSessionWebSocketTask) async throws {
+        while !Task.isCancelled, steeringSocket === socket {
+            let isClosing = steeringConnection == .disconnecting
+            let payload = try encode(steeringInput)
+            try await socket.send(.string(String(decoding: payload, as: UTF8.self)))
+            guard steeringSocket === socket, !Task.isCancelled else { return }
+            if isClosing { return }
+            if steeringConnection == .connecting {
+                steeringConnection = .connected
+            }
+            // Idle frames also keep the Pi's one-second receive timeout from expiring.
+            try await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
+    private func closeSteering(_ socket: URLSessionWebSocketTask, state: SteeringConnection) {
+        socket.cancel(with: .goingAway, reason: nil)
+        steeringSocket = nil
+        stopSteering()
+        steeringConnection = state
     }
 
     func get<Response: Decodable>(_ path: String, as type: Response.Type) async throws -> Response {

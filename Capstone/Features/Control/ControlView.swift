@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ControlView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .largeTitle) private var metricLineHeight: CGFloat = 36
     @ScaledMetric(relativeTo: .caption) private var feedHeight: CGFloat = 160
@@ -42,6 +43,12 @@ struct ControlView: View {
             .scrollIndicators(.hidden)
         }
         .foregroundStyle(DesignSystem.Colors.ink)
+        .onDisappear { viewModel.disconnectSteering() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background || (phase == .inactive && viewModel.steeringConnection == .connected) {
+                viewModel.disconnectSteering()
+            }
+        }
         .alert(viewModel.messageTitle, isPresented: $viewModel.showsMessage) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -165,10 +172,41 @@ struct ControlView: View {
     private var joystickArea: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
-            ManualJoystickPreview()
+            ManualJoystick(
+                isConnected: viewModel.canSteer && scenePhase == .active,
+                onSteer: viewModel.steer,
+                onStop: viewModel.stopSteering
+            )
+            .id(viewModel.canSteer && scenePhase == .active)
             Spacer(minLength: 0)
+            steeringConnectionRow
         }
         .frame(maxWidth: .infinity)
+    }
+
+    private var steeringConnectionRow: some View {
+        HStack(spacing: DesignSystem.Spacing.space2) {
+            Text(viewModel.steeringStatus)
+                .typography(.label)
+                .foregroundStyle(DesignSystem.Colors.inkMuted)
+                .accessibilityIdentifier("steering-connection-status")
+
+            Spacer(minLength: 0)
+
+            Button {
+                viewModel.toggleSteeringConnection()
+            } label: {
+                Text(viewModel.steeringConnectionAction)
+                    .typography(.label)
+                    .foregroundStyle(DesignSystem.Colors.accent)
+                    .padding(.horizontal, DesignSystem.Spacing.space3)
+                    .frame(minHeight: 44)
+                    .glassSurface(in: Capsule(), shadow: false)
+                    .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+            .disabled(viewModel.steeringConnection == .disconnecting)
+        }
     }
 
     private var telemetry: some View {
@@ -449,7 +487,7 @@ struct ControlView: View {
 
     private var emergencyStopButton: some View {
         Button {
-            viewModel.previewCommand("Emergency stop")
+            viewModel.emergencyStop()
         } label: {
             controlIcon("Stop", color: DesignSystem.Colors.onFill)
                 .frame(width: 52, height: 52)

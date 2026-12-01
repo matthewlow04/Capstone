@@ -58,7 +58,13 @@ struct ManualDetectionPanel: View {
     }
 }
 
-struct ManualJoystickPreview: View {
+struct ManualJoystick: View {
+    let isConnected: Bool
+    let onSteer: (Double, Double) -> Void
+    let onStop: () -> Void
+
+    private let travelRadius: CGFloat = 50
+    @GestureState private var isDragging = false
     @GestureState(resetTransaction: Transaction(animation: .easeOut(duration: 0.16)))
     private var displacement = CGSize.zero
 
@@ -80,15 +86,28 @@ struct ManualJoystickPreview: View {
         .highPriorityGesture(
             DragGesture(minimumDistance: 0)
                 .updating($displacement) { drag, displacement, _ in
-                    let movement = drag.translation
-                    let distance = hypot(movement.width, movement.height)
-                    let scale: CGFloat = distance > 50 ? 50 / distance : 1
-                    displacement = CGSize(width: movement.width * scale, height: movement.height * scale)
+                    displacement = clampedDisplacement(drag.translation)
                 }
+                .updating($isDragging) { _, isDragging, _ in isDragging = true }
+                .onChanged { drag in
+                    guard isConnected else { return }
+                    let movement = clampedDisplacement(drag.translation)
+                    onSteer(Double(movement.width / travelRadius), Double(-movement.height / travelRadius))
+                }
+                .onEnded { _ in onStop() }
         )
+        .onChange(of: isDragging) { _, dragging in
+            if !dragging { onStop() }
+        }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Steering joystick preview")
-        .accessibilityHint("Drag to preview steering")
+        .accessibilityLabel("Steering joystick")
+        .accessibilityHint(isConnected ? "Hold and drag to steer" : "Connect the Raspberry Pi to steer")
         .accessibilityIdentifier("manual-joystick")
+    }
+
+    private func clampedDisplacement(_ movement: CGSize) -> CGSize {
+        let distance = hypot(movement.width, movement.height)
+        let scale = distance > travelRadius ? travelRadius / distance : 1
+        return CGSize(width: movement.width * scale, height: movement.height * scale)
     }
 }
