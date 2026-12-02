@@ -63,7 +63,10 @@ struct ManualJoystick: View {
     let onSteer: (Double, Double) -> Void
     let onStop: () -> Void
 
-    private let travelRadius: CGFloat = 50
+    private let diameter: CGFloat = 250
+    private let artworkDiameter: CGFloat = 168
+    private var artworkScale: CGFloat { diameter / artworkDiameter }
+    private var travelRadius: CGFloat { 50 * artworkScale }
     @GestureState private var isDragging = false
     @GestureState(resetTransaction: Transaction(animation: .easeOut(duration: 0.16)))
     private var displacement = CGSize.zero
@@ -78,9 +81,14 @@ struct ManualJoystick: View {
             Image("Manual/Right").offset(x: 66)
 
             Image("Manual/Knob")
-                .offset(x: displacement.width, y: 8 + displacement.height)
+                .offset(
+                    x: displacement.width / artworkScale,
+                    y: 8 + displacement.height / artworkScale
+                )
         }
-        .frame(width: 168, height: 168)
+        .frame(width: artworkDiameter, height: artworkDiameter)
+        .scaleEffect(artworkScale)
+        .frame(width: diameter, height: diameter)
         .glassSurface(in: Circle())
         .contentShape(.circle)
         .highPriorityGesture(

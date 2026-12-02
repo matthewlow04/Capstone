@@ -88,16 +88,33 @@ final class RaspberryPiClient {
         self.session = session
     }
 
+    func cameraSocket(accessKey: String) throws -> URLSessionWebSocketTask {
+        guard let url = webSocketURL(path: "ws/camera") else {
+            throw RequestError.invalidBaseURL
+        }
+        var request = URLRequest(url: url, timeoutInterval: 10)
+        if !accessKey.isEmpty {
+            request.setValue("Bearer " + accessKey, forHTTPHeaderField: "Authorization")
+        }
+        let socket = session.webSocketTask(with: request)
+        socket.maximumMessageSize = 1_048_576
+        socket.resume()
+        return socket
+    }
+
+    private func webSocketURL(path: String) -> URL? {
+        let url = baseURL.appending(path: path)
+        guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            return nil
+        }
+        components.scheme = components.scheme?.lowercased() == "https" ? "wss" : "ws"
+        return components.url
+    }
+
     func connectSteering() {
         guard steeringSocket == nil else { return }
 
-        let controlURL = baseURL.appending(path: "ws/control")
-        guard var components = URLComponents(url: controlURL, resolvingAgainstBaseURL: false) else {
-            steeringConnection = .failed("The Raspberry Pi address is invalid.")
-            return
-        }
-        components.scheme = components.scheme?.lowercased() == "https" ? "wss" : "ws"
-        guard let url = components.url else {
+        guard let url = webSocketURL(path: "ws/control") else {
             steeringConnection = .failed("The Raspberry Pi address is invalid.")
             return
         }

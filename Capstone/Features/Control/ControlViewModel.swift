@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 
 @MainActor
@@ -42,7 +43,6 @@ final class ControlViewModel {
     let elapsedTime = "23 min in"
 
     let cameraName = "Bow camera"
-    let cameraDelay = "0.4 s delay"
 
     let alertCount = "3"
     var activeAlerts: String { "\(alertCount) active" }
@@ -70,8 +70,8 @@ final class ControlViewModel {
     private(set) var messageTitle = ""
     private(set) var messageBody = ""
 
-    var cameraStatus: String {
-        "Live · \(cameraName)"
+    func cameraSocket(accessKey: String) throws -> URLSessionWebSocketTask {
+        try raspberryPi.cameraSocket(accessKey: accessKey)
     }
 
     var steeringConnection: RaspberryPiClient.SteeringConnection {

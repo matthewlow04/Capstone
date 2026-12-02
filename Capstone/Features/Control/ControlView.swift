@@ -4,8 +4,9 @@ struct ControlView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .largeTitle) private var metricLineHeight: CGFloat = 36
-    @ScaledMetric(relativeTo: .caption) private var feedHeight: CGFloat = 160
     @Bindable var viewModel: ControlViewModel
+    @State private var cameraAccessKey = ""
+    @State private var camera = CameraStream()
 
     private let spacing: CGFloat = 10
     private let cardShape = RoundedRectangle(cornerRadius: 24)
@@ -18,19 +19,20 @@ struct ControlView: View {
                     modeStrip
                     if isManual {
                         detection
-                        telemetry
+//                        telemetry
                         joystickArea
                     } else {
-                        telemetry
+//                        telemetry
                         Button {
                             viewModel.showsCamera = true
                         } label: {
-                            cameraCard(height: feedHeight, showsDelay: true)
+                            cameraCard
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(viewModel.cameraName)
                         .accessibilityHint("Opens the camera preview")
                         alerts
+                        Spacer()
                         actions
                     }
                 }
@@ -43,8 +45,15 @@ struct ControlView: View {
             .scrollIndicators(.hidden)
         }
         .foregroundStyle(DesignSystem.Colors.ink)
-        .onDisappear { viewModel.disconnectSteering() }
+        .onAppear { updateCamera() }
+        .onDisappear {
+            viewModel.disconnectSteering()
+            if !viewModel.showsCamera { camera.stop() }
+        }
+        .onChange(of: isManual) { updateCamera() }
+        .onChange(of: cameraAccessKey) { reconnectCamera() }
         .onChange(of: scenePhase) { _, phase in
+            updateCamera()
             if phase == .background || (phase == .inactive && viewModel.steeringConnection == .connected) {
                 viewModel.disconnectSteering()
             }
@@ -291,82 +300,58 @@ struct ControlView: View {
         .glassSurface(in: Capsule(), shadow: false)
     }
 
-    private func cameraCard(height: CGFloat, showsDelay: Bool) -> some View {
-        ZStack {
-            cameraBackdrop
-
-            VStack(alignment: .leading) {
-                HStack {
-                    statusChip(viewModel.cameraStatus)
-                    if showsDelay {
-                        Spacer(minLength: DesignSystem.Spacing.space2)
-                        Text(viewModel.cameraDelay)
+    private var cameraCard: some View {
+        CameraFrameView(frame: camera.frame, fillsFrame: false)
+            .overlay {
+                if camera.frame == nil {
+                    if camera.failure == nil {
+                        ProgressView("Connecting to camera…")
+                            .tint(.white)
+                    } else {
+                        Text("Camera unavailable")
                             .typography(.caption)
-                            .foregroundStyle(DesignSystem.Colors.inkMuted)
                     }
                 }
-
-                Spacer(minLength: DesignSystem.Spacing.space1)
-
-                Text(showsDelay
-                     ? "Feed starts when the boat\nconnects. Tap to go full screen."
-                     : "Feed starts when the boat connects.")
-                    .typography(.caption)
-                    .foregroundStyle(DesignSystem.Colors.inkMuted)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: 216, alignment: .leading)
             }
-            .padding(12)
-            .padding(.bottom, 2)
-        }
-        .frame(height: height)
-        .clipShape(cardShape)
-        .overlay { cardShape.strokeBorder(DesignSystem.Colors.glassStroke) }
-        .contentShape(cardShape)
-        .environment(\.colorScheme, .dark)
-    }
-
-    private var cameraBackdrop: some View {
-        GeometryReader { geometry in
-            Image("Control/CameraPlaceholder")
-                .resizable()
-                .frame(width: geometry.size.width, height: geometry.size.width * 196 / 358)
-        }
-        .background(DesignSystem.Colors.mapWater)
-        .overlay {
-            LinearGradient(
-                stops: [
-                    .init(color: .black.opacity(0.35), location: 0),
-                    .init(color: .clear, location: 0.35),
-                    .init(color: .clear, location: 0.65),
-                    .init(color: .black.opacity(0.45), location: 1)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        }
-        .accessibilityHidden(true)
+            .overlay(alignment: .topLeading) {
+                statusChip(viewModel.cameraName)
+                    .padding(12)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    .padding(8)
+                    .background(.black.opacity(0.65), in: Circle())
+                    .padding(12)
+            }
+            .foregroundStyle(.white)
+            .aspectRatio(16.0 / 9.0, contentMode: .fit)
+            .clipShape(cardShape)
+            .overlay { cardShape.strokeBorder(DesignSystem.Colors.glassStroke) }
+            .contentShape(cardShape)
+            .environment(\.colorScheme, .dark)
     }
 
     private var cameraPreview: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DesignSystem.Spacing.space4) {
-                HStack {
-                    Text(viewModel.cameraName).typography(.title)
-                    Spacer()
-                    Button("Done") { viewModel.showsCamera = false }
-                        .frame(minHeight: 44)
-                        .foregroundStyle(DesignSystem.Colors.accent)
-                }
-                cameraCard(height: 230, showsDelay: false)
-            }
-            .padding(DesignSystem.Spacing.space4)
+        CameraFeedView(
+            title: viewModel.cameraName,
+            camera: camera,
+            accessKey: $cameraAccessKey,
+            onRetry: reconnectCamera,
+            onClose: { viewModel.showsCamera = false }
+        )
+    }
+
+    private func updateCamera() {
+        if !isManual && scenePhase == .active {
+            camera.start { try viewModel.cameraSocket(accessKey: cameraAccessKey) }
+        } else {
+            camera.stop()
         }
-        .foregroundStyle(DesignSystem.Colors.ink)
-        .background {
-            ScreenBackground()
-                .ignoresSafeArea()
-        }
+    }
+
+    private func reconnectCamera() {
+        camera.stop()
+        updateCamera()
     }
 
     private var alerts: some View {
