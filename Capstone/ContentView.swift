@@ -12,6 +12,7 @@ struct ContentView: View {
     @State private var control = ControlViewModel()
     @State private var selection: CapstoneTab = .control
     @State private var selectedMission: MissionViewModel.Mission?
+    @State private var keyboardIsVisible = false
 
     var body: some View {
         ZStack {
@@ -25,6 +26,12 @@ struct ContentView: View {
                     .zIndex(1)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            keyboardIsVisible = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
+            keyboardIsVisible = false
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 control.disconnectSteering()
@@ -35,6 +42,21 @@ struct ContentView: View {
     }
 
     private var tabs: some View {
+        ZStack {
+            tabContent
+
+            Color.clear
+                .allowsHitTesting(false)
+                .overlay(alignment: .bottom) { tabBar }
+                .ignoresSafeArea(.keyboard, edges: .bottom)
+        }
+        .background {
+            ScreenBackground(tealVerticalOffset: tealVerticalOffset)
+                .ignoresSafeArea()
+        }
+    }
+
+    private var tabContent: some View {
         Group {
             switch selection {
             case .control:
@@ -49,14 +71,17 @@ struct ContentView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            CapstoneTabBar(selection: $selection)
-                .padding(.horizontal, DesignSystem.Spacing.space4)
-                .padding(.top, 10)
+            if !keyboardIsVisible {
+                // Reserve space for the independently positioned tab bar.
+                tabBar.hidden().accessibilityHidden(true)
+            }
         }
-        .background {
-            ScreenBackground(tealVerticalOffset: tealVerticalOffset)
-                .ignoresSafeArea()
-        }
+    }
+
+    private var tabBar: some View {
+        CapstoneTabBar(selection: $selection)
+            .padding(.horizontal, DesignSystem.Spacing.space4)
+            .padding(.top, 10)
     }
 
     private var tealVerticalOffset: CGFloat {

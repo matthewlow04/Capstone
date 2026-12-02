@@ -45,6 +45,27 @@ final class CapstoneUITests: XCTestCase {
     }
 
     @MainActor
+    func testTabBarStaysAtBottomWhileEditingMissionName() {
+        let app = XCUIApplication()
+        app.launch()
+
+        let control = app.buttons["Control"]
+        let name = app.textFields["draft-mission-name"]
+        XCTAssertTrue(control.waitForExistence(timeout: 5))
+        let originalTabPosition = control.frame
+
+        name.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        XCTAssertEqual(control.frame, originalTabPosition)
+        XCTAssertTrue(keyboard.frame.intersects(control.frame))
+
+        name.typeText("Morning sweep\n")
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(control.frame, originalTabPosition)
+    }
+
+    @MainActor
     func testMissionsPeriodFilterAndDetail() {
         let app = XCUIApplication()
         app.launch()
