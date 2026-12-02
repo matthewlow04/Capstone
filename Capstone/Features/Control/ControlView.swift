@@ -47,17 +47,12 @@ struct ControlView: View {
         .foregroundStyle(DesignSystem.Colors.ink)
         .onAppear { updateCamera() }
         .onDisappear {
-            viewModel.disconnectSteering()
+            viewModel.stopSteering()
             if !viewModel.showsCamera { camera.stop() }
         }
         .onChange(of: isManual) { updateCamera() }
         .onChange(of: cameraAccessKey) { reconnectCamera() }
-        .onChange(of: scenePhase) { _, phase in
-            updateCamera()
-            if phase == .background || (phase == .inactive && viewModel.steeringConnection == .connected) {
-                viewModel.disconnectSteering()
-            }
-        }
+        .onChange(of: scenePhase) { updateCamera() }
         .alert(viewModel.messageTitle, isPresented: $viewModel.showsMessage) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -188,34 +183,8 @@ struct ControlView: View {
             )
             .id(viewModel.canSteer && scenePhase == .active)
             Spacer(minLength: 0)
-            steeringConnectionRow
         }
         .frame(maxWidth: .infinity)
-    }
-
-    private var steeringConnectionRow: some View {
-        HStack(spacing: DesignSystem.Spacing.space2) {
-            Text(viewModel.steeringStatus)
-                .typography(.label)
-                .foregroundStyle(DesignSystem.Colors.inkMuted)
-                .accessibilityIdentifier("steering-connection-status")
-
-            Spacer(minLength: 0)
-
-            Button {
-                viewModel.toggleSteeringConnection()
-            } label: {
-                Text(viewModel.steeringConnectionAction)
-                    .typography(.label)
-                    .foregroundStyle(DesignSystem.Colors.accent)
-                    .padding(.horizontal, DesignSystem.Spacing.space3)
-                    .frame(minHeight: 44)
-                    .glassSurface(in: Capsule(), shadow: false)
-                    .contentShape(.capsule)
-            }
-            .buttonStyle(.plain)
-            .disabled(viewModel.steeringConnection == .disconnecting)
-        }
     }
 
     private var telemetry: some View {
@@ -451,9 +420,9 @@ struct ControlView: View {
             .buttonStyle(.plain)
 
             Button {
-                viewModel.previewCommand("Return to dock")
+                viewModel.previewCommand("Complete Mission")
             } label: {
-                actionLabel("Return to dock", icon: "Dock", color: DesignSystem.Colors.onFill)
+                actionLabel("Complete Mission", icon: "Dock", color: DesignSystem.Colors.onFill)
                     .padding(.horizontal, DesignSystem.Spacing.space3)
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .background {

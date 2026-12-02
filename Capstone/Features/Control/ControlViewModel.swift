@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 import Observation
 
@@ -14,6 +15,45 @@ final class ControlViewModel {
         let success: Bool
     }
 
+    struct MissionLocation: Identifiable {
+        let name: String
+        let detail: String
+        let coordinate: CLLocationCoordinate2D?
+
+        var id: String { name }
+
+        init(name: String, detail: String, coordinate: CLLocationCoordinate2D? = nil) {
+            self.name = name
+            self.detail = detail
+            self.coordinate = coordinate
+        }
+    }
+
+    struct ActiveMission {
+        let name: String
+        let location: MissionLocation
+        let startedAt: Date
+    }
+
+    let savedLocations = [
+        MissionLocation(name: "Harbourfront West", detail: "Last used Nov 22 · 3.4 km route"),
+        MissionLocation(name: "Marina Basin", detail: "Last used Nov 20 · 2.1 km route"),
+        MissionLocation(name: "Sunnyside Beach", detail: "Last used Nov 19 · 0.8 km route")
+    ]
+    var draftMissionName = ""
+    private(set) var activeMission: ActiveMission?
+    private(set) var customLocation: MissionLocation?
+    private var selectedLocationID: MissionLocation.ID?
+
+    var locations: [MissionLocation] {
+        guard let customLocation else { return savedLocations }
+        return savedLocations + [customLocation]
+    }
+
+    var selectedLocation: MissionLocation {
+        locations.first { $0.id == selectedLocationID } ?? savedLocations[0]
+    }
+
     private let raspberryPi: RaspberryPiClient
 
     init(raspberryPi: RaspberryPiClient? = nil) {
@@ -22,7 +62,7 @@ final class ControlViewModel {
 
     var mode: Mode = .autonomous {
         didSet {
-            if mode != .manual { disconnectSteering() }
+            if mode != oldValue { stopSteering() }
         }
     }
     var showsDetectionLog = false {
@@ -32,8 +72,8 @@ final class ControlViewModel {
     }
     private(set) var detectionLog: DetectionLog?
 
-    let boatID = "SKIMMER-01"
-    let missionName = "Harbourfront West"
+    let boatID = "Raspberry Pi"
+    var missionName: String { activeMission?.name ?? selectedLocation.name }
     let operatingStatus = "Cleaning · Auto"
 
     let batteryLevel = "78"
@@ -79,35 +119,36 @@ final class ControlViewModel {
     }
 
     var canSteer: Bool {
-        mode == .manual && steeringConnection == .connected && !showsDetectionLog && !showsMessage
+        activeMission != nil && mode == .manual && isPiConnected && !showsDetectionLog && !showsMessage
     }
 
-    var steeringStatus: String {
-        switch steeringConnection {
-        case .disconnected: "Raspberry Pi disconnected"
-        case .connecting: "Connecting to Raspberry Pi…"
-        case .connected: "Raspberry Pi connected"
-        case .disconnecting: "Disconnecting…"
-        case .failed(let message): message
-        }
+    var isPiConnected: Bool { steeringConnection == .connected }
+
+    func selectLocation(_ location: MissionLocation) {
+        selectedLocationID = location.id
     }
 
-    var steeringConnectionAction: String {
-        switch steeringConnection {
-        case .disconnected, .failed: "Connect"
-        case .connecting: "Cancel"
-        case .connected, .disconnecting: "Disconnect"
-        }
+    func setCustomLocation(_ coordinate: CLLocationCoordinate2D) {
+        let location = MissionLocation(
+            name: "Pinned location",
+            detail: coordinate.latitude.formatted(.number.precision(.fractionLength(4))) +
+                "°, " + coordinate.longitude.formatted(.number.precision(.fractionLength(4))) + "°",
+            coordinate: coordinate
+        )
+        customLocation = location
+        selectLocation(location)
     }
 
-    func toggleSteeringConnection() {
-        guard mode == .manual else { return }
-        switch steeringConnection {
-        case .disconnected, .failed:
-            raspberryPi.connectSteering()
-        case .connecting, .connected, .disconnecting:
-            disconnectSteering()
-        }
+    func connectToPi() {
+        raspberryPi.connectSteering()
+    }
+
+    func startMission(at date: Date = .now) {
+        guard isPiConnected, activeMission == nil else { return }
+        let name = draftMissionName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let location = selectedLocation
+        mode = .autonomous
+        activeMission = ActiveMission(name: name.isEmpty ? location.name : name, location: location, startedAt: date)
     }
 
     func steer(x: Double, y: Double) {

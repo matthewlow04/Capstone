@@ -27,7 +27,14 @@ final class RaspberryPiClient {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.allowsCellularAccess = false
         configuration.timeoutIntervalForRequest = 10
-        return try! RaspberryPiClient(baseURL: boatURL, session: URLSession(configuration: configuration))
+        var baseURL = boatURL
+        #if DEBUG && targetEnvironment(simulator)
+        if let value = ProcessInfo.processInfo.environment["CAPSTONE_UI_TEST_PI_PORT"],
+           let port = UInt16(value), port > 0 {
+            baseURL = URL(string: "http://localhost:\(port)")!
+        }
+        #endif
+        return try! RaspberryPiClient(baseURL: baseURL, session: URLSession(configuration: configuration))
     }
 
     enum RequestError: LocalizedError {

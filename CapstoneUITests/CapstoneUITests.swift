@@ -5,6 +5,7 @@
 //  Created by Matthew Low on 2026-11-26.
 //
 
+import Network
 import XCTest
 
 final class CapstoneUITests: XCTestCase {
@@ -102,9 +103,34 @@ final class CapstoneUITests: XCTestCase {
     }
 
     @MainActor
-    func testManualControlWithoutMap() {
+    func testManualControlWithoutMap() throws {
+        let listener = try startLocalPi()
+        defer { listener.cancel() }
+
         let app = XCUIApplication()
+        app.launchEnvironment["CAPSTONE_UI_TEST_PI_PORT"] = String(try XCTUnwrap(listener.port).rawValue)
         app.launch()
+
+        XCTAssertTrue(app.staticTexts["New mission"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["mission-pi-status"].label.contains("PI NOT CONNECTED"))
+        XCTAssertFalse(app.buttons["Manual"].exists)
+        attachScreenshot("New mission · Pi not connected", app: app)
+
+        let marina = app.buttons["mission-location-Marina Basin"]
+        marina.tap()
+        XCTAssertTrue(marina.isSelected)
+        let name = app.textFields["draft-mission-name"]
+        name.tap()
+        name.typeText("Morning sweep\n")
+        app.buttons["Connect to Pi"].tap()
+        let start = app.buttons["Start mission"]
+        XCTAssertTrue(start.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["mission-pi-status"].label.contains("PI CONNECTED"))
+        attachScreenshot("New mission · Pi connected", app: app)
+        start.tap()
+
+        let missionHeader = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Morning sweep")).firstMatch
+        XCTAssertTrue(missionHeader.waitForExistence(timeout: 5))
         let manual = app.buttons["Manual"]
         let autonomous = app.buttons["Autonomous"]
 
@@ -169,6 +195,48 @@ final class CapstoneUITests: XCTestCase {
         autonomous.tap()
         XCTAssertTrue(app.buttons["Bow camera"].waitForExistence(timeout: 5))
         XCTAssertTrue(autonomous.isSelected)
+    }
+
+    private func startLocalPi() throws -> NWListener {
+        let queue = DispatchQueue(label: "CapstoneUITests.LocalPi")
+        let webSocket = NWProtocolWebSocket.Options()
+        webSocket.setClientRequestHandler(queue) { _, _ in
+            .init(status: .accept, subprotocol: nil)
+        }
+
+        let parameters = NWParameters.tcp
+        parameters.defaultProtocolStack.applicationProtocols.insert(webSocket, at: 0)
+        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+        let listener = try NWListener(using: parameters)
+        let ready = expectation(description: "Local Pi WebSocket is listening")
+        listener.stateUpdateHandler = { state in
+            if case .ready = state { ready.fulfill() }
+        }
+        listener.newConnectionHandler = { connection in
+            connection.start(queue: queue)
+            Self.drainMessages(from: connection)
+        }
+        listener.start(queue: queue)
+        wait(for: [ready], timeout: 5)
+        return listener
+    }
+
+    private static func drainMessages(from connection: NWConnection) {
+        connection.receiveMessage { _, context, _, error in
+            if context != nil && error == nil {
+                drainMessages(from: connection)
+            } else {
+                connection.cancel()
+            }
+        }
+    }
+
+    @MainActor
+    private func attachScreenshot(_ name: String, app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     @MainActor

@@ -7,6 +7,7 @@
 import SwiftUI
 
 struct ContentView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var control = ControlViewModel()
     @State private var selection: CapstoneTab = .control
@@ -24,13 +25,24 @@ struct ContentView: View {
                     .zIndex(1)
             }
         }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background {
+                control.disconnectSteering()
+            } else if phase == .inactive {
+                control.stopSteering()
+            }
+        }
     }
 
     private var tabs: some View {
         Group {
             switch selection {
             case .control:
-                ControlView(viewModel: control)
+                if control.activeMission == nil {
+                    StartMissionView(viewModel: control)
+                } else {
+                    ControlView(viewModel: control)
+                }
             case .missions:
                 MissionView(onSelectMission: showMission)
             }
@@ -42,9 +54,14 @@ struct ContentView: View {
                 .padding(.top, 10)
         }
         .background {
-            ScreenBackground(tealVerticalOffset: selection == .control ? -54 : 46)
+            ScreenBackground(tealVerticalOffset: tealVerticalOffset)
                 .ignoresSafeArea()
         }
+    }
+
+    private var tealVerticalOffset: CGFloat {
+        guard selection == .control else { return 46 }
+        return control.activeMission == nil ? -14 : -54
     }
 
     private func showMission(_ mission: MissionViewModel.Mission?) {
